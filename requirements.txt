@@ -1,15 +1,8 @@
 gradio>=5.0,<6
 python-dotenv>=1.0
 requests>=2.31
-pydantic>=2.7
-pytest>=8.0
 pypdf>=4.2
 ebooklib>=0.18
 beautifulsoup4>=4.12
 chromadb>=0.5
-sentence-transformers>=3.0
-transformers>=4.44
-datasets>=2.21
-peft>=0.12
-trl>=0.11
-accelerate>=0.34
+pytest>=8.0
