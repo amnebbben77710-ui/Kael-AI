@@ -12,9 +12,5 @@ services:
         value: 0.0.0.0
       - key: PORT
         value: 10000
-      - key: OPENROUTER_API_KEY
-        sync: false
-      - key: REPLICATE_API_TOKEN
-        sync: false
       - key: ADMIN_SECRET_CODE
         generateValue: true
