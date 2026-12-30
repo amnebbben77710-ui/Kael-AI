@@ -33,7 +33,27 @@ jobs:
         run: |
           test -n "$HF_TOKEN" || { echo "Missing GitHub Actions secret HF_TOKEN"; exit 1; }
           test -n "$HF_SPACE_ID" || { echo "Missing GitHub Actions variable HF_SPACE_ID (username/space-name)"; exit 1; }
-      - name: Configure git identity and Hugging Face remote
+      - name: Install Hugging Face Hub client
+        run: python -m pip install --upgrade huggingface_hub
+      - name: Create Space if it does not exist
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          from huggingface_hub import HfApi
+          api = HfApi(token=os.environ["HF_TOKEN"])
+          api.create_repo(
+              repo_id=os.environ["HF_SPACE_ID"],
+              repo_type="space",
+              space_sdk="docker",
+              private=True,
+              exist_ok=True,
+          )
+          print("Hugging Face Space is ready.")
+          PY
+      - name: Push application to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           HF_SPACE_ID: ${{ vars.HF_SPACE_ID }}
