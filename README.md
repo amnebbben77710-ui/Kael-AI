@@ -1,3 +1,12 @@
+---
+title: Kael-AI
+emoji: 🤖
+colorFrom: blue
+colorTo: indigo
+sdk: docker
+app_port: 7860
+---
+
 # Kael-AI
 
 Kael-AI is an Arabic/English multimodal AI application with hosted chat, retrieval-augmented generation (RAG), document ingestion, image/video generation, and an optional LoRA training workflow.
