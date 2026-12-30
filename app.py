@@ -1,15 +1,19 @@
 """Kael-AI Gradio application."""
 from __future__ import annotations
+
+import json
 import os
 from dotenv import load_dotenv
 import gradio as gr
+
 from auth import verify_owner_code
 from engine import ChatEngine, ConfigurationError
 from knowledge import index_document, retrieve
-from media import generate_media
+from media import generate_media, get_prediction
 
 load_dotenv()
 engine = ChatEngine()
+
 
 def respond(message, history, language):
     history = history or []
@@ -36,10 +40,12 @@ def respond(message, history, language):
         {"role": "assistant", "content": answer},
     ], ""
 
+
 def owner_login(code):
     if verify_owner_code(code):
-        return "تم التحقق من المالك لهذه الجلسة." , True
+        return "تم التحقق من المالك لهذه الجلسة.", True
     return "رمز المالك غير صحيح أو غير مضبوط في أسرار بيئة التشغيل.", False
+
 
 def upload_knowledge(files, is_owner):
     if not is_owner:
@@ -55,16 +61,24 @@ def upload_knowledge(files, is_owner):
             results.append(f"{os.path.basename(file.name)}: فشل - {type(exc).__name__}: {exc}")
     return "\n".join(results)
 
-def media_action(prompt, kind):
-    if not prompt or not prompt.strip():
-        return "اكتب وصفاً أولاً."
+
+def media_action(prompt, kind, options_json):
     try:
-        return str(generate_media(prompt, kind))
+        options = json.loads(options_json) if options_json.strip() else {}
+        return generate_media(prompt, kind, options)
     except Exception as exc:
-        return f"Media request failed: {type(exc).__name__}: {exc}"
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
+
+def media_status(prediction_id):
+    try:
+        return get_prediction(prediction_id)
+    except Exception as exc:
+        return {"error": f"{type(exc).__name__}: {exc}"}
+
 
 with gr.Blocks(title="Kael-AI", theme=gr.themes.Soft()) as demo:
-    gr.Markdown("# Kael-AI\n### مساحة ذكاء اصطناعي ثنائية اللغة")
+    gr.Markdown("# Kael-AI\n### منصة ذكاء اصطناعي متعددة الوسائط")
     with gr.Tab("المحادثة / Chat"):
         language = gr.Dropdown(["العربية", "English"], value="العربية", label="لغة الرد / Response language")
         chatbot = gr.Chatbot(type="messages", height=480, label="Kael-AI")
@@ -74,17 +88,39 @@ with gr.Blocks(title="Kael-AI", theme=gr.themes.Soft()) as demo:
         send.click(respond, [msg, chatbot, language], [chatbot, msg])
         msg.submit(respond, [msg, chatbot, language], [chatbot, msg])
         clear.click(lambda: [], outputs=chatbot)
+
+    with gr.Tab("استوديو الصور / Image Studio"):
+        gr.Markdown("اختر نموذج الصور من إعدادات الخادم. خصائص الدقة والجودة تختلف حسب النموذج.")
+        image_prompt = gr.Textbox(label="وصف الصورة", lines=4, placeholder="اكتب وصفاً تفصيلياً للصورة...")
+        image_options = gr.Code(label="إعدادات النموذج المتقدمة (JSON)", language="json",
+                                value='{"aspect_ratio":"16:9","output_format":"png"}')
+        image_button = gr.Button("إنشاء صورة", variant="primary")
+        image_output = gr.JSON(label="نتيجة التوليد")
+        image_button.click(lambda p, o: media_action(p, "image", o),
+                           [image_prompt, image_options], image_output)
+
+    with gr.Tab("استوديو الفيديو / Video Studio"):
+        gr.Markdown("يدعم نماذج النص إلى فيديو أو صورة إلى فيديو إذا كان النموذج المحدد يقبل مدخلات الصور.")
+        video_prompt = gr.Textbox(label="وصف الفيديو والمشهد وحركة الكاميرا", lines=5,
+                                  placeholder="صف المشهد، الحركة، زاوية الكاميرا، الإضاءة والصوت...")
+        video_options = gr.Code(label="إعدادات النموذج المتقدمة (JSON)", language="json",
+                                value='{"aspect_ratio":"16:9","duration":5}')
+        video_button = gr.Button("إنشاء فيديو", variant="primary")
+        video_output = gr.JSON(label="نتيجة التوليد")
+        video_button.click(lambda p, o: media_action(p, "video", o),
+                           [video_prompt, video_options], video_output)
+        gr.Markdown("### متابعة عملية توليد")
+        prediction_id = gr.Textbox(label="معرّف العملية / Prediction ID")
+        check_button = gr.Button("تحديث الحالة")
+        status_output = gr.JSON(label="حالة العملية والملفات الناتجة")
+        check_button.click(media_status, prediction_id, status_output)
+
     with gr.Tab("المعرفة / Knowledge"):
         gr.Markdown("تسجيل دخول المالك مطلوب قبل إضافة ملفات إلى قاعدة المعرفة.")
         files = gr.File(file_count="multiple", file_types=[".txt", ".pdf", ".epub"])
         ingest = gr.Button("فهرسة الملفات / Index documents")
         ingest_status = gr.Textbox(label="نتيجة الفهرسة", lines=5)
-    with gr.Tab("الوسائط / Media"):
-        media_prompt = gr.Textbox(label="وصف الصورة أو الفيديو / Prompt", lines=3)
-        media_kind = gr.Radio(["image", "video"], value="image", label="النوع / Type")
-        media_button = gr.Button("إرسال طلب للمزود / Request generation")
-        media_output = gr.Textbox(label="رد المزود / Provider response", lines=6)
-        media_button.click(media_action, [media_prompt, media_kind], media_output)
+
     with gr.Tab("المالك / Owner"):
         gr.Markdown("رمز المالك يُقرأ من ADMIN_SECRET_CODE في أسرار بيئة التشغيل ولا يُحفظ في ملفات المشروع.")
         owner_code = gr.Textbox(label="رمز المالك / Owner code", type="password")
