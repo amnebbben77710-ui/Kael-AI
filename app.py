@@ -53,7 +53,9 @@ def media_action(prompt, kind):
     except Exception as exc:
         return f"Media request failed: {type(exc).__name__}: {exc}"
 
-def code_action(source):
+def code_action(source, is_owner):
+    if not is_owner:
+        return "يجب التحقق من رمز المالك أولاً."
     try:
         return run_python(source)
     except Exception as exc:
@@ -90,7 +92,7 @@ with gr.Blocks(title="Kael-AI") as demo:
         code_input = gr.Code(label="Python", language="python")
         run_button = gr.Button("Run snippet")
         code_output = gr.Textbox(label="Output", lines=6)
-        run_button.click(code_action, code_input, code_output)
+        run_button.click(code_action, [code_input, owner_ok], code_output)
 
 if __name__ == "__main__":
     demo.launch(server_name=os.getenv("HOST", "127.0.0.1"),
