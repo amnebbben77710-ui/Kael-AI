@@ -5,8 +5,11 @@ The repository includes a Render Blueprint in `render.yaml`.
 1. Sign in to Render and connect the GitHub account that owns this repository.
 2. In the Render dashboard, choose **New → Blueprint**.
 3. Select `amnebbben77710-ui/Kael-AI` and deploy the blueprint.
-4. When prompted, enter your own `OPENROUTER_API_KEY` and (if you want image/video generation) `REPLICATE_API_TOKEN`. Never put these values in source files or send them in chat.
-5. Render generates `ADMIN_SECRET_CODE` automatically. Keep it private.
+4. Render generates `ADMIN_SECRET_CODE` automatically. Keep it private.
+5. After deployment, add provider keys in the service's **Environment** settings if you have them:
+   - `OPENROUTER_API_KEY` enables AI chat.
+   - `REPLICATE_API_TOKEN` enables image/video generation.
+   Never put these values in source files or send them in chat. The app can start without them, but the corresponding AI features will not work until configured.
 
 The service uses the repository Dockerfile and deploys automatically when the `main` branch changes.
 
