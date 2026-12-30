@@ -29,33 +29,37 @@ jobs:
       - name: Validate deployment settings
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_ID: Vcnvbj/kael-ai
         run: |
           test -n "$HF_TOKEN" || { echo "Missing GitHub Actions secret HF_TOKEN"; exit 1; }
       - name: Install Hugging Face Hub client
         run: python -m pip install --upgrade huggingface_hub
-      - name: Create Space if it does not exist
+      - name: Create Space under the token owner
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_ID: Vcnvbj/kael-ai
         run: |
           python - <<'PY'
           import os
           from huggingface_hub import HfApi
           api = HfApi(token=os.environ["HF_TOKEN"])
+          identity = api.whoami()
+          owner = identity.get("name")
+          if not owner:
+              raise RuntimeError("Could not determine the Hugging Face account owning HF_TOKEN.")
+          space_id = f"{owner}/kael-ai"
           api.create_repo(
-              repo_id=os.environ["HF_SPACE_ID"],
+              repo_id=space_id,
               repo_type="space",
               space_sdk="docker",
               private=True,
               exist_ok=True,
           )
-          print("Hugging Face Space is ready.")
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as env:
+              env.write(f"HF_SPACE_ID={space_id}\\n")
+          print(f"Hugging Face Space is ready: {space_id}")
           PY
       - name: Push application to Hugging Face Space
         env:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
-          HF_SPACE_ID: Vcnvbj/kael-ai
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
