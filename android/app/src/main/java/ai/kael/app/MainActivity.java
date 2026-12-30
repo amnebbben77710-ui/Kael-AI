@@ -27,6 +27,7 @@ import android.net.Uri;
 public class MainActivity extends Activity {
     private static final String PREFS = "kael_settings";
     private static final String SERVER = "server_url";
+    private static final String DEFAULT_SERVER = "https://kael-ai.onrender.com";
     private SharedPreferences prefs;
     private FrameLayout root;
     private WebView webView;
@@ -39,8 +40,9 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(Color.rgb(8, 13, 29));
         getWindow().setNavigationBarColor(Color.rgb(8, 13, 29));
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
-        String url = prefs.getString(SERVER, "");
-        if (url.isEmpty()) showSetup(); else openApp(url);
+        String url = prefs.getString(SERVER, DEFAULT_SERVER);
+        if (url == null || url.trim().isEmpty()) url = DEFAULT_SERVER;
+        openApp(url);
     }
 
     private GradientDrawable rounded(int color, int radius) {
@@ -85,7 +87,7 @@ public class MainActivity extends Activity {
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.rgb(143,160,190));
         input.setHint("https://your-kael-ai-server");
-        input.setText(prefs.getString(SERVER, ""));
+        input.setText(prefs.getString(SERVER, DEFAULT_SERVER));
         input.setPadding(dp(14), dp(12), dp(14), dp(12));
         input.setBackground(rounded(Color.rgb(10,17,35), 14));
         LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(-1, dp(54));
@@ -159,7 +161,7 @@ public class MainActivity extends Activity {
     private void showSettings() {
         EditText input = new EditText(this);
         input.setSingleLine(true);
-        input.setText(prefs.getString(SERVER, ""));
+        input.setText(prefs.getString(SERVER, DEFAULT_SERVER));
         new AlertDialog.Builder(this).setTitle("إعدادات اتصال Kael AI").setView(input)
             .setPositiveButton("حفظ وإعادة الاتصال", (d, w) -> {
                 String value = input.getText().toString().trim();
