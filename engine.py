@@ -9,14 +9,14 @@ class ConfigurationError(RuntimeError):
 class ChatEngine:
     def __init__(self, api_key: str | None = None, base_url: str | None = None,
                  model: str | None = None, timeout: int | None = None):
-        self.api_key = api_key or os.getenv("LLM_API_KEY", "")
+        self.api_key = api_key or os.getenv("LLM_API_KEY", "") or os.getenv("OPENROUTER_API_KEY", "")
         self.base_url = (base_url or os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")).rstrip("/")
-        self.model = model or os.getenv("LLM_MODEL", "")
+        self.model = model or os.getenv("LLM_MODEL", "openrouter/free")
         self.timeout = timeout or int(os.getenv("LLM_TIMEOUT", "45"))
 
     def chat(self, message: str, history: list | None = None, system_prompt: str | None = None) -> str:
         if not self.api_key:
-            raise ConfigurationError("Set LLM_API_KEY in the environment before using chat.")
+            raise ConfigurationError("Set OPENROUTER_API_KEY (or LLM_API_KEY) in the server environment. Keep API keys on the server.")
         if not self.model:
             raise ConfigurationError("Set LLM_MODEL to a model supported by your provider.")
         messages = [{"role": "system", "content": system_prompt or
