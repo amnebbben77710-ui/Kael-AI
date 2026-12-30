@@ -9,10 +9,10 @@ class ConfigurationError(RuntimeError):
 class ChatEngine:
     def __init__(self, api_key: str | None = None, base_url: str | None = None,
                  model: str | None = None, timeout: int | None = None):
-        self.api_key = api_key or os.getenv("LLM_API_KEY", "") or os.getenv("OPENROUTER_API_KEY", "")
-        self.base_url = (base_url or os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1")).rstrip("/")
-        self.model = model or os.getenv("LLM_MODEL", "openrouter/free")
-        self.timeout = timeout or int(os.getenv("LLM_TIMEOUT", "45"))
+        self.api_key = (os.getenv("LLM_API_KEY", "") or os.getenv("OPENROUTER_API_KEY", "")) if api_key is None else api_key
+        self.base_url = (os.getenv("LLM_BASE_URL", "https://openrouter.ai/api/v1") if base_url is None else base_url).rstrip("/")
+        self.model = os.getenv("LLM_MODEL", "openrouter/free") if model is None else model
+        self.timeout = int(os.getenv("LLM_TIMEOUT", "45")) if timeout is None else timeout
 
     def chat(self, message: str, history: list | None = None, system_prompt: str | None = None) -> str:
         if not self.api_key:
